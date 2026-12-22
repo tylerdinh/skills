@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Yoink board</title>
+<meta name="claude:search" content="A visual comparison board that shows a reference next to the current product while an agent works to make them match. People switch between screens, view them side by side, with a slider or as a difference, and browse colours, type, motion and details with their match status. Warm, quiet mood board look. Also called a mood board, visual diff or design comparison.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono&family=Inter:wght@400;500&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f7f5f0,#2b2622);--soft:light-dark(#ece8df,#383330);--line:light-dark(#d8d2c6,#4a443f);--ink:light-dark(#2b2622,#f7f5f0);--dim:light-dark(#6a6159,#b5aca2);--match:light-dark(#3f7330,#8cbf7a);--gap:light-dark(#b1432e,#ec8d7b)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+[hidden]{display:none!important}
+header,section{max-width:1240px;margin:auto;padding:0 clamp(16px,4vw,40px)}
+header{padding-top:clamp(24px,4vw,48px)}
+section{padding-top:48px}
+main{padding-bottom:64px}
+h1,h2,h3,p,figure,ol,ul{margin:0;padding:0}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;font-weight:500;letter-spacing:-.02em;overflow-wrap:anywhere}
+h2{font-size:22px;font-weight:500}
+h3{font-size:15px;font-weight:500}
+a{color:inherit;text-underline-offset:3px}
+code,.v{font-family:"DM Mono",ui-monospace,monospace;font-size:14px;overflow-wrap:anywhere}
+.dim,figcaption{color:var(--dim)}
+.match{color:var(--match)}.gap{color:var(--gap)}
+.top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:16px 40px}
+.top p{margin-top:8px}
+#count{font-size:22px;font-weight:500}
+#bar{display:flex;height:6px;margin:20px 0;background:var(--soft);border-radius:3px;overflow:hidden}
+#bar i{background:var(--match)}#bar i.t{background:var(--dim)}
+#now{font-size:18px;max-width:68ch}
+#needs,#twists{list-style:none;margin-top:12px;max-width:68ch}
+.bar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px 24px;margin-bottom:16px}
+.set{display:flex;flex-wrap:wrap;gap:4px}
+button{min-height:44px;padding:0 14px;border:0;border-radius:4px;background:none;color:var(--dim);font:inherit;font-size:15px;cursor:pointer}
+button:hover{color:var(--ink)}
+button[aria-pressed=true]{background:var(--soft);color:var(--ink)}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+#stage{max-height:78vh;overflow:auto;background:var(--soft);border-radius:4px;padding:16px}
+#stage figcaption{font-size:14px;margin-bottom:8px}
+.side{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
+img,video{display:block;max-width:100%}
+.side img,.side video{width:auto;margin:auto}
+.over{position:relative;margin:auto;isolation:isolate}
+.over img{position:absolute;top:0;left:0;max-width:none}
+.over.diff img+img{mix-blend-mode:difference}
+#slide{display:block;width:100%;height:44px;margin-top:8px;accent-color:var(--ink)}
+#hint{font-size:14px;margin-top:8px}
+#pieces{columns:4 260px;column-gap:16px}
+.piece{break-inside:avoid;margin-bottom:16px;background:var(--soft);border-radius:4px;overflow:hidden}
+.piece>div:last-child{padding:14px 16px 16px}
+.name{display:flex;justify-content:space-between;gap:12px;font-size:15px}
+.name span{flex:none}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px}
+.pair.tall{grid-template-columns:minmax(0,1fr)}
+.pair figure{background:var(--bg);margin:0;border:solid var(--soft);border-width:2px 2px 0}
+.pair img,.pair video{margin:auto}
+.pair figcaption{padding:6px 14px;font-size:13px}
+.swatch{height:112px}
+.curve{display:block;width:100%;height:150px;padding:20px;overflow:visible}
+.curve path{fill:none;stroke:var(--ink);stroke-width:2;vector-effect:non-scaling-stroke}
+.curve path.r{stroke:var(--dim);stroke-dasharray:5 5}
+dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 12px;margin:10px 0 0;font-size:14px}
+dt{color:var(--dim)}dd{margin:0}
+.piece p{margin-top:10px;font-size:14px;color:var(--dim)}
+#laps{list-style:none;margin-top:12px}
+#laps li{display:grid;grid-template-columns:64px minmax(0,1fr) minmax(0,240px) 72px;gap:4px 20px;padding:14px 0;border-top:1px solid var(--line)}
+#laps li>:last-child{text-align:right}
+@media(max-width:680px){.side{grid-template-columns:minmax(0,1fr)}#laps li{grid-template-columns:56px minmax(0,1fr) auto}#laps .v{grid-column:2/-1;grid-row:2}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div class="top"><div><h1 id="title">Yoink board</h1><p class="dim" id="source"></p></div><div id="count"></div></div>
+<div id="bar" aria-hidden="true"></div>
+<p id="now">Loading the board</p>
+<ul id="needs" class="gap"></ul>
+<ul id="twists" class="dim"></ul>
+</header>
+<section id="compare" hidden>
+<div class="bar"><div class="set" id="states" aria-label="Screen"></div><div class="set" id="modes" aria-label="View"></div></div>
+<div id="stage" tabindex="0" aria-label="Comparison"></div>
+<input id="slide" type="range" min="0" max="100" value="50" aria-label="Reveal the product">
+<p id="hint" class="dim"></p>
+</section>
+<section id="board" hidden>
+<div class="bar"><h2>Pieces</h2><div class="set" id="filters" aria-label="Show"></div></div>
+<div id="pieces"></div>
+</section>
+<section id="history" hidden><h2>Laps</h2><ol id="laps"></ol></section>
+</main>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = text => String(text ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const label = {match: 'Match', gap: 'Gap', twist: 'Twist'};
+const saved = {
+  read(key) { try { return sessionStorage.getItem('yoink-' + key); } catch { return null; } },
+  write(key, value) { try { sessionStorage.setItem('yoink-' + key, value); } catch {} },
+};
+const media = (src, alt) => /\.(mp4|webm)$/i.test(src)
+  ? `<video src="${esc(src)}" aria-label="${esc(alt)}" controls muted loop playsinline></video>`
+  : `<img src="${esc(src)}" alt="${esc(alt)}">`;
+const still = src => src && !/\.(mp4|webm)$/i.test(src);
+
+function buttons(box, items, active, pick) {
+  box.innerHTML = items.map(([id, text]) =>
+    `<button type="button" id="${box.id}-${esc(id)}" aria-pressed="${id === active}">${esc(text)}</button>`).join('');
+  [...box.children].forEach((button, i) => { button.onclick = () => pick(items[i][0]); });
+}
+
+function showHeader(data, pieces) {
+  $('title').textContent = data.title || 'Yoink board';
+  const {label: name, url} = data.reference || {};
+  if (/^https?:\/\//.test(url || '')) {
+    $('source').innerHTML = `Reference: <a href="${esc(url)}">${esc(name || url)}</a>`;
+  } else {
+    $('source').textContent = name ? `Reference: ${name}` : '';
+  }
+  const count = status => pieces.filter(piece => piece.status === status).length;
+  const goal = pieces.length - count('twist');
+  $('count').textContent = goal ? `${count('match')} of ${goal} match` : '';
+  $('bar').hidden = !pieces.length;
+  $('bar').innerHTML = `<i style="width:${100 * count('match') / pieces.length}%"></i><i class="t" style="width:${100 * count('twist') / pieces.length}%"></i>`;
+  $('now').textContent = data.now || '';
+  $('needs').innerHTML = (data.needs || []).map(need => `<li>Needs you: ${esc(need)}</li>`).join('');
+  $('twists').innerHTML = (data.twists || []).map(twist => `<li>Twist: ${esc(twist)}</li>`).join('');
+}
+
+function showCompare(states) {
+  if (!states.length) return;
+  $('compare').hidden = false;
+  let state = states.find(item => item.name === saved.read('state')) || states[0];
+  let mode = saved.read('mode') || 'side';
+
+  function overlay() {
+    const box = $('stage').querySelector('.over');
+    const images = [...box.children];
+    const size = () => {
+      if (images.some(image => !image.naturalWidth)) return;
+      const width = Math.max(...images.map(image => image.naturalWidth));
+      const height = Math.max(...images.map(image => image.naturalHeight));
+      box.style.cssText = `max-width:${width}px;aspect-ratio:${width}/${height}`;
+      images.forEach(image => { image.style.width = `${100 * image.naturalWidth / width}%`; });
+    };
+    images.forEach(image => { image.onload = size; });
+    size();
+    reveal();
+  }
+  function reveal() {
+    const top = $('stage').querySelector('.over.slide img+img');
+    if (!top) return;
+    const box = top.parentElement;
+    const share = box.offsetWidth / (top.offsetWidth || box.offsetWidth);
+    top.style.clipPath = `inset(0 0 0 ${Math.min(100, $('slide').value * share)}%)`;
+  }
+  function draw() {
+    const layered = still(state.ref) && still(state.product);
+    const shown = layered ? mode : 'side';
+    buttons($('states'), states.map(item => [item.name, item.name]), state.name, name => {
+      state = states.find(item => item.name === name);
+      saved.write('state', name);
+      draw();
+    });
+    $('states').hidden = states.length < 2;
+    buttons($('modes'), [['side', 'Side by side'], ['slide', 'Slider'], ['diff', 'Difference']], shown, id => {
+      mode = id;
+      saved.write('mode', id);
+      draw();
+    });
+    $('modes').hidden = !layered;
+    $('slide').hidden = shown !== 'slide';
+    $('hint').textContent = {slide: 'Reference on the left, product on the right', diff: 'Black means identical'}[shown] || '';
+    if (shown === 'side') {
+      $('stage').innerHTML = `<div class="side">${[['Reference', state.ref], ['Product', state.product]].map(([who, src]) =>
+        src ? `<figure><figcaption>${who}</figcaption>${media(src, `${who}, ${state.name}`)}</figure>` : '').join('')}</div>`;
+    } else {
+      $('stage').innerHTML = `<div class="over ${shown}">${media(state.ref, `Reference, ${state.name}`)}${media(state.product, `Product, ${state.name}`)}</div>`;
+      overlay();
+    }
+  }
+  $('slide').oninput = reveal;
+  addEventListener('resize', reveal);
+  $('stage').addEventListener('load', reveal, true);
+  draw();
+}
+
+function picture(piece) {
+  const {kind, ref, product, name} = piece;
+  if (kind === 'image') {
+    return `<div class="pair ${piece.wide ? 'tall' : ''}">${[['Reference', ref], ['Product', product]].map(([who, src]) =>
+      src ? `<figure><figcaption>${who}</figcaption>${media(src, `${who}, ${name}`)}</figure>` : '').join('')}</div>`;
+  }
+  if (kind === 'color') {
+    const paint = value => CSS.supports('color', value) ? value : 'transparent';
+    return `<div class="pair">${[ref, product].map(value => `<div class="swatch" style="background:${esc(paint(value))}"></div>`).join('')}</div>`;
+  }
+  if (kind === 'curve') {
+    const line = value => {
+      const n = (String(value).match(/cubic-bezier\(([^)]+)\)/)?.[1] || '').split(',').map(Number);
+      return n.length === 4 && n.every(Number.isFinite) ? `M0 100C${n[0] * 100} ${100 - n[1] * 100} ${n[2] * 100} ${100 - n[3] * 100} 100 0` : '';
+    };
+    return `<svg class="curve" viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label="Easing curves for ${esc(name)}, reference dashed"><path class="r" d="${line(ref)}"/><path d="${line(product)}"/></svg>`;
+  }
+  return '';
+}
+
+function showPieces(pieces) {
+  if (!pieces.length) return;
+  $('board').hidden = false;
+  const kinds = [['all', 'All'], ['gap', 'Gaps'], ['match', 'Matches'], ['twist', 'Twists']]
+    .filter(([id]) => id === 'all' || pieces.some(piece => piece.status === id));
+  let filter = saved.read('filter');
+  if (!kinds.some(([id]) => id === filter)) filter = 'all';
+  function draw() {
+    buttons($('filters'), kinds, filter, id => { filter = id; saved.write('filter', id); draw(); });
+    $('pieces').innerHTML = pieces.filter(piece => filter === 'all' || piece.status === filter).map(piece => {
+      const values = piece.kind === 'image' ? [piece.refValue, piece.productValue] : [piece.ref, piece.product];
+      const facts = [['Reference', values[0]], ['Product', values[1]]].filter(([, value]) => value != null && value !== '');
+      return `<article class="piece">${picture(piece)}<div><div class="name"><h3>${esc(piece.name)}</h3><span class="${esc(piece.status)}">${label[piece.status] || ''}</span></div>${
+        facts.length ? `<dl>${facts.map(([who, value]) => `<dt>${who}</dt><dd class="v">${esc(value)}</dd>`).join('')}</dl>` : ''}${
+        piece.note ? `<p>${esc(piece.note)}</p>` : ''}</div></article>`;
+    }).join('');
+  }
+  draw();
+}
+
+function showLaps(laps) {
+  if (!laps.length) return;
+  $('history').hidden = false;
+  $('laps').innerHTML = [...laps].reverse().map(lap =>
+    `<li><span class="dim">Lap ${esc(lap.lap)}</span><div>${esc(lap.change)}<div class="dim">${esc(lap.gap)}</div></div><span class="v">${esc(lap.before)} → ${esc(lap.after)}</span><span class="${lap.kept ? 'match' : 'dim'}">${lap.kept ? 'Kept' : 'Undone'}</span></li>`).join('');
+}
+
+fetch('board.json').then(response => {
+  if (!response.ok) throw new Error(response.status);
+  return response.json();
+}).then(data => {
+  const pieces = data.pieces || [];
+  showHeader(data, pieces);
+  showCompare(data.states || []);
+  showPieces(pieces);
+  showLaps(data.laps || []);
+}).catch(error => { $('now').textContent = `The board could not load (${error.message}). Reload to try again.`; });
+}
+</script>
+</body>
+</html>
