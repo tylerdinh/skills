@@ -58,6 +58,8 @@ img,video{display:block;max-width:100%}
 .pair figure{background:var(--bg);margin:0;border:solid var(--soft);border-width:2px 2px 0}
 .pair img,.pair video{margin:auto}
 .pair figcaption{padding:6px 14px;font-size:13px}
+.crop{position:relative;overflow:hidden}
+.crop img{position:absolute;max-width:none}
 .swatch{height:112px}
 .curve{display:block;width:100%;height:150px;padding:20px;overflow:visible}
 .curve path{fill:none;stroke:var(--ink);stroke-width:2;vector-effect:non-scaling-stroke}
@@ -188,8 +190,26 @@ function showCompare(states) {
   draw();
 }
 
-function picture(piece) {
+function crop(state, side, piece) {
+  const [x, y, w, h] = (side === 'product' && piece.productBox) || piece.box;
+  const scale = state.scale || 1;
+  return `<div class="crop" style="aspect-ratio:${+w}/${+h}"><img src="${esc(state[side])}" alt="${esc(side)}, ${esc(piece.name)}" data-w="${w * scale}" style="left:${-100 * x / w}%;top:${-100 * y / h}%"></div>`;
+}
+
+function fitCrops() {
+  document.querySelectorAll('.crop img').forEach(image => {
+    const fit = () => { image.style.width = `${100 * image.naturalWidth / image.dataset.w}%`; };
+    if (image.naturalWidth) fit(); else image.onload = fit;
+  });
+}
+
+function picture(piece, states) {
   const {kind, ref, product, name} = piece;
+  const state = kind === 'crop' && states.find(item => item.name === piece.state);
+  if (state && piece.box) {
+    return `<div class="pair ${piece.box[2] > piece.box[3] * 1.5 ? 'tall' : ''}">${[['Reference', 'ref'], ['Product', 'product']].map(([who, side]) =>
+      state[side] ? `<figure><figcaption>${who}</figcaption>${crop(state, side, piece)}</figure>` : '').join('')}</div>`;
+  }
   if (kind === 'image') {
     return `<div class="pair ${piece.wide ? 'tall' : ''}">${[['Reference', ref], ['Product', product]].map(([who, src]) =>
       src ? `<figure><figcaption>${who}</figcaption>${media(src, `${who}, ${name}`)}</figure>` : '').join('')}</div>`;
@@ -208,7 +228,7 @@ function picture(piece) {
   return '';
 }
 
-function showPieces(pieces) {
+function showPieces(pieces, states) {
   if (!pieces.length) return;
   $('board').hidden = false;
   const kinds = [['all', 'All'], ['gap', 'Gaps'], ['match', 'Matches'], ['twist', 'Twists']]
@@ -220,10 +240,11 @@ function showPieces(pieces) {
     $('pieces').innerHTML = pieces.filter(piece => filter === 'all' || piece.status === filter).map(piece => {
       const values = piece.kind === 'image' ? [piece.refValue, piece.productValue] : [piece.ref, piece.product];
       const facts = [['Reference', values[0]], ['Product', values[1]]].filter(([, value]) => value != null && value !== '');
-      return `<article class="piece">${picture(piece)}<div><div class="name"><h3>${esc(piece.name)}</h3><span class="${esc(piece.status)}">${label[piece.status] || ''}</span></div>${
+      return `<article class="piece">${picture(piece, states)}<div><div class="name"><h3>${esc(piece.name)}</h3><span class="${esc(piece.status)}">${label[piece.status] || ''}</span></div>${
         facts.length ? `<dl>${facts.map(([who, value]) => `<dt>${who}</dt><dd class="v">${esc(value)}</dd>`).join('')}</dl>` : ''}${
         piece.note ? `<p>${esc(piece.note)}</p>` : ''}</div></article>`;
     }).join('');
+    fitCrops();
   }
   draw();
 }
@@ -232,7 +253,7 @@ function showLaps(laps) {
   if (!laps.length) return;
   $('history').hidden = false;
   $('laps').innerHTML = [...laps].reverse().map(lap =>
-    `<li><span class="dim">Lap ${esc(lap.lap)}</span><div>${esc(lap.change)}<div class="dim">${esc(lap.gap)}</div></div><span class="v">${esc(lap.before)} → ${esc(lap.after)}</span><span class="${lap.kept ? 'match' : 'dim'}">${lap.kept ? 'Kept' : 'Undone'}</span></li>`).join('');
+    `<li><span class="dim">Lap ${esc(lap.lap)}</span><div>${esc(lap.change)}<div class="dim">${esc(lap.gap)}</div></div><span class="v">${[lap.before, lap.after].filter(Boolean).map(esc).join(' → ')}</span><span class="${lap.kept ? 'match' : 'dim'}">${lap.kept ? 'Kept' : 'Undone'}</span></li>`).join('');
 }
 
 fetch('board.json').then(response => {
@@ -242,7 +263,7 @@ fetch('board.json').then(response => {
   const pieces = data.pieces || [];
   showHeader(data, pieces);
   showCompare(data.states || []);
-  showPieces(pieces);
+  showPieces(pieces, data.states || []);
   showLaps(data.laps || []);
 }).catch(error => { $('now').textContent = `The board could not load (${error.message}). Reload to try again.`; });
 }
