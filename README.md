@@ -52,7 +52,9 @@ link yourself.
 
 ## Sources
 
-`getsentry/skills` is Apache 2.0 licensed and the others are MIT; see [licenses](licenses).
+My own work here, including `yoink`, is under the [MIT License](LICENSE). The curated
+skills keep their original licences: `getsentry/skills` is Apache 2.0 and the others are
+MIT; see [licenses](licenses).
 
 - `mattpocock/skills` at `558baad`: every curated skill not listed below
 - `emilkowalski/skills` at `3ee2f06`: `animate-expo`, `break-ui`, `choreograph`,
