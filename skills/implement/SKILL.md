@@ -14,4 +14,4 @@ Run typechecking regularly, single test files regularly, and the full test suite
 
 Once done, commit your work to the current branch.
 
-Then call the Skill tool with "code-review" to review all commits made in this session. Commit any fixes on top.
+Then call the Skill tool twice, for "code-review" and "find-bugs", to review all commits made in this session. Give both the commit the session started from, and have "find-bugs" diff against that commit instead of the default branch. "find-bugs" only reports, so fix the bugs it confirms yourself. Commit any fixes on top.
