@@ -12,13 +12,14 @@ My personal agent skills for Claude Code: one skill per job, one name per skill.
 
 Picked from [mattpocock/skills](https://github.com/mattpocock/skills),
 [emilkowalski/skills](https://github.com/emilkowalski/skills),
-[addyosmani/agent-skills](https://github.com/addyosmani/agent-skills) and
-[getsentry/skills](https://github.com/getsentry/skills).
+[addyosmani/agent-skills](https://github.com/addyosmani/agent-skills),
+[getsentry/skills](https://github.com/getsentry/skills) and
+[bradautomates/claude-video](https://github.com/bradautomates/claude-video).
 
 | Stage | Skills |
 | --- | --- |
 | Shape the idea | `/grill-with-docs` (runs `grilling` and `domain-modeling`), `/wayfinder` for very large efforts |
-| Answer open questions | `/prototype`, `/research`, `/ui-research` |
+| Answer open questions | `/prototype`, `/research`, `/ui-research`, `/watch` for videos |
 | Plan | `/to-spec`, `/to-tickets` |
 | Build | `/implement` for one ticket, `/implement-spec` for a whole spec, `/tdd`, `/codebase-design` |
 | Build UI | `/emil-design-eng`, `/choreograph`, `/gestures`, `/pick-ui-library` |
@@ -48,7 +49,8 @@ It never overwrites or deletes anything, so if you remove a skill here, delete i
 link yourself.
 
 `yoink` compares images with a Python script that runs through
-[uv](https://docs.astral.sh/uv/).
+[uv](https://docs.astral.sh/uv/). `watch` needs Python 3.10+, FFmpeg and
+[yt-dlp](https://github.com/yt-dlp/yt-dlp).
 
 ## Sources
 
@@ -64,9 +66,12 @@ MIT; see [licenses](licenses).
   `observability-and-instrumentation`, `performance-optimization`,
   `security-and-hardening`, `shipping-and-launch`
 - `getsentry/skills` at `6bc9c0e`: `find-bugs`
+- `bradautomates/claude-video` at `03ceb42`: `watch`
 
 Changes from upstream:
 
 - `implement` and `implement-spec` also run `find-bugs`.
+- `watch` works locally by default. Upstream uploads to Gemini, Groq or OpenAI whenever it
+  finds a key; here that happens only if you choose it.
 - `ui-research` and the `addyosmani/agent-skills` skills no longer point to skills that
   aren't included here.
